@@ -103,13 +103,15 @@ def _build_generated_files(
 ) -> None:
     print("Building the generated files so that tools can find them...")
 
-    # Collect the generated file labels. Include some rules which generate
-    # files but aren't classified as "generated file".
+    # Collect the generated file labels using `cquery` rather than `query` so
+    # inactive `select()` branches in external repos (such as MLIR / ClangIR
+    # TableGen outputs in `@llvm-project`) are excluded. Include some rules
+    # which generate files but aren't classified as "generated file".
     kinds_query = (
         "filter("
         ' ".*\\.(h|hpp|hxx|cpp|cc|c|cxx|def|inc|s|S)$",'
         ' kind("(.*generate.*|manifest_as_cpp)",'
-        # tree_sitter is excluded here because it causes the query to failure on
+        # tree_sitter is excluded here because it causes the query to fail on
         # `@platforms`.
         "      deps(//... except //utils/tree_sitter/...))"
         ")"
@@ -117,13 +119,18 @@ def _build_generated_files(
     log_to = None
     if not logtostderr:
         log_to = subprocess.DEVNULL
-    generated_file_labels = subprocess.check_output(
-        [bazel, "query"]
+    cquery_output = subprocess.check_output(
+        [bazel, "cquery"]
         + extra_bazel_flags
         + ["--keep_going", "--output=label", kinds_query],
         stderr=log_to,
         encoding="utf-8",
     ).splitlines()
+    # `cquery --output=label` appends a configuration hash (`<label> (<cfg>)`)
+    # and may list the same label under multiple configurations.
+    generated_file_labels = sorted(
+        {line.split()[0] for line in cquery_output if line.strip()}
+    )
     if dump_files:
         for f in sorted(generated_file_labels):
             print(f)

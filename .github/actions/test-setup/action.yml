@@ -17,6 +17,8 @@ inputs:
     required: true
   use_direct_targets:
     default: 'false'
+  free_disk_space:
+    default: 'auto'
 
 outputs:
   has_code:
@@ -67,6 +69,7 @@ runs:
       with:
         matrix_runner: ${{ inputs.matrix_runner }}
         remote_cache_upload: ${{ env.remote_cache_upload }}
+        free_disk_space: ${{ inputs.free_disk_space }}
 
     # Just for visibility, print space before and after the build.
     - name: Disk space before build

@@ -36,9 +36,14 @@ runs:
         # different paths for Intel.
         path: |
           ${{
-            runner.arch == 'ARM64' && '/opt/homebrew' ||
-            '
+            runner.arch == 'ARM64' && '
+              /opt/homebrew
+              !/opt/homebrew/.git
+              !/opt/homebrew/Library/Taps
+            ' || '
               /usr/local/Homebrew
+              !/usr/local/Homebrew/.git
+              !/usr/local/Homebrew/Library/Taps
               /usr/local/Cellar
               /usr/local/Frameworks
               /usr/local/bin
@@ -47,7 +52,8 @@ runs:
           }}
         # Note the key needs to include all the packages we're adding.
         key:
-          Homebrew-Cache-${{ inputs.matrix_runner }}-${{ runner.arch }}-llvm@21
+          Homebrew-Cache-${{ inputs.matrix_runner }}-${{ runner.arch
+          }}-llvm@21-v2
 
     - name: Install LLVM and Clang with Homebrew
       if: steps.cache-homebrew-macos.outputs.cache-hit != 'true'
@@ -68,6 +74,23 @@ runs:
         brew info llvm@21
         echo '*** brew autoremove'
         brew autoremove
+        brew cleanup --prune=all
+        # Prune unused static archives, development headers, and tools from the
+        # Homebrew LLVM installation to keep the Actions cache small and fast to
+        # restore, matching build-setup-ubuntu. Keep shared libraries (*.dylib),
+        # compiler-rt (lib/clang/), libc++ (lib/c++/, include/c++/), and the
+        # compiler/binutils tools used by Bazel.
+        LLVM_PATH="$(brew --prefix llvm@21)"
+        echo '*** Pruning unused LLVM files'
+        du -hs "${LLVM_PATH}"
+        rm -f "${LLVM_PATH}"/lib/*.a
+        rm -rf "${LLVM_PATH}"/include/{clang,clang-c,clang-tidy,flang,lld,lldb,llvm,llvm-c,mlir,mlir-c}
+        rm -f "${LLVM_PATH}"/bin/{flang-*,mlir-*,clang-{scan-deps,check,repl,doc,query,refactor,move,include-*,change-namespace,extdef-mapping,apply-replacements,reorder-fields,tblgen},*-test,llvm-{lto*,reduce,bolt*,exegesis,jitlink*,tblgen,stress,mca},bugpoint,opt,llc,lli*,c-index-test,diagtool,find-all-symbols,modularize,pp-trace,tblgen-*,yaml2obj,obj2yaml,yaml-bench}
+        echo '*** Verifying clang++ after pruning'
+        "${LLVM_PATH}/bin/clang++" --version
+        "${LLVM_PATH}/bin/clang++" -x c++ -stdlib=libc++ -fsyntax-only - <<< '#include <version>'
+        echo '*** Pruned size of LLVM directory'
+        du -hs "${LLVM_PATH}"
         echo '*** brew info'
         brew info
         echo '*** brew leaves'

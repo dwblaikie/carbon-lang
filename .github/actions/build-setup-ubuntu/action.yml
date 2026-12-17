@@ -4,16 +4,39 @@
 
 name: Setup build environment (Ubuntu)
 description: Frees disk space and installs Ubuntu build dependencies.
+inputs:
+  free_disk_space:
+    description:
+      Whether to reclaim disk space ('auto', 'true', or 'false'). In 'auto'
+      mode, disk cleanup runs only when less than 60 GB is free on /.
+    default: 'auto'
 runs:
   using: composite
   steps:
-    # Ubuntu images start with ~23GB available; this takes a few seconds to add
-    # ~22GB more.
-    #
-    # Although we could delete more, if we run into a limit, not deleting
-    # everything provides a little flexibility to get space while trying
-    # to shrink the build.
+    # Current GitHub Ubuntu runners ship with 86-110 GB free on a 146 GB disk,
+    # whereas deleting the Android SDK takes ~1.5-3 minutes. Only run cleanup
+    # when explicitly requested (e.g., full ASan builds) or when free space
+    # drops below 60 GB.
+    - name: Check available disk space
+      id: disk-check
+      env:
+        FREE_DISK_SPACE: ${{ inputs.free_disk_space }}
+      shell: bash
+      run: |
+        avail_gb="$(df -BG --output=avail / | tail -n 1 | tr -dc '0-9')"
+        echo "Available disk space on /: ${avail_gb}G (mode=${FREE_DISK_SPACE})"
+        if [[ "${FREE_DISK_SPACE}" == "true" ]]; then
+          echo "should_free=true" >> "$GITHUB_OUTPUT"
+        elif [[ "${FREE_DISK_SPACE}" == "false" ]]; then
+          echo "should_free=false" >> "$GITHUB_OUTPUT"
+        elif (( avail_gb < 60 )); then
+          echo "should_free=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "should_free=false" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Free up disk space
+      if: steps.disk-check.outputs.should_free == 'true'
       uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
       with:
         android: true
