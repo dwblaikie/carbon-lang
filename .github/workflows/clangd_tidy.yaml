@@ -82,6 +82,7 @@ jobs:
         with:
           matrix_runner: 'ubuntu-22.04'
           remote_cache_upload: '--remote_upload_local_results=false'
+          free_disk_space: 'false'
 
       - name: Create compile commands
         if: steps.filter.outputs.has_cpp == 'true'

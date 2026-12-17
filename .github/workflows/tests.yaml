@@ -104,6 +104,9 @@ jobs:
             ${{ (github.event_name != 'pull_request' &&
             secrets.CARBON_BUILDS_GITHUB) || '' }}
           targets_file: ${{ runner.temp }}/targets
+          free_disk_space:
+            ${{ (matrix.config.name == 'ASan' || github.event_name == 'push') &&
+            'true' || 'auto' }}
 
       # Build and run just the tests impacted by the PR or merge group.
       - name: Test (${{ matrix.config.name }})

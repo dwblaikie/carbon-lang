@@ -9,6 +9,8 @@ inputs:
     required: true
   remote_cache_upload:
     required: true
+  free_disk_space:
+    default: 'auto'
 runs:
   using: composite
   steps:
@@ -26,6 +28,8 @@ runs:
 
     - uses: ./.github/actions/build-setup-ubuntu
       if: startsWith(inputs.matrix_runner, 'ubuntu')
+      with:
+        free_disk_space: ${{ inputs.free_disk_space }}
 
     # Print the various tool paths and versions to help in debugging.
     - name: Print tool debugging info
