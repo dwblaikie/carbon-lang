@@ -74,7 +74,7 @@ jobs:
         with:
           filters: |
             needs_bazel:
-              - '{**/BUILD,**/*.bzl,**/*.cpp,**/*.h,**/MODULE.bazel*,**/WORKSPACE*,.bazel*,.pre-commit-config.yaml,scripts/**}'
+              - '{**/*BUILD*,**/*.bzl,**/*.cpp,**/*.h,**/MODULE.bazel*,**/WORKSPACE*,.bazel*,.pre-commit-config.yaml,scripts/**}'
 
       # Ensure LLVM and Bazel are set up when Bazel-based prek hooks will run.
       - uses: ./.github/actions/build-setup-common

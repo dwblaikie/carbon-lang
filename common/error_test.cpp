@@ -22,6 +22,7 @@ using ::testing::Eq;
 using ::testing::VariantWith;
 
 TEST(ErrorTest, Error) {
+  // Benchmark trigger run 1 (cache miss).
   Error err("test");
   EXPECT_EQ(err.message(), "test");
 }
