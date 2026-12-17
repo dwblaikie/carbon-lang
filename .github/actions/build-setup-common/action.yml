@@ -52,6 +52,20 @@ runs:
         which clang-tidy
         clang-tidy --version
 
+    # Cache Bazel's --repo_contents_cache (configured in .bazelrc) so CI jobs
+    # don't re-clone and patch llvm-raw and external BCR repositories from
+    # scratch during `bazel info` and `cquery`. Avoid restore-keys so old LLVM
+    # checkouts don't accumulate across rolls and exhaust the Actions cache
+    # quota.
+    - name: Cache Bazel repository contents
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/carbon-lang-repo-contents-cache
+        key:
+          bazel-repo-contents-${{ runner.os }}-${{ runner.arch }}-${{
+          hashFiles('MODULE.bazel', 'MODULE.bazel.lock',
+          'bazel/llvm_project/**', '.bazelversion') }}
+
     # Add our bazel configuration and print basic info to ease debugging.
     - name: Configure Bazel and print info
       env:
